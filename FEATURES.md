@@ -4,6 +4,11 @@
 - Create, update, and remove FreeBSD jails programmatically
 - Idempotent `CreateOrUpdate` for declarative jail management
 - Query jail details and list all running jails
+- `ListAll` lists dying jails too (like `jls -d`), with `Info.State`
+- Typed `Info` fields: every `allow.*` the kernel knows (`Info.Allow`),
+  `SecureLevel`, `ChildrenMax`, `EnforceStatfs`, `DevfsRuleset`, `Persist`
+- `AllowParams` lists the kernel's `allow.*` parameters (sysctl walk, no `sysctl(8)`)
+- `Processes` lists the pids in a jail (`kern.proc.proc`, no `pgrep(1)`)
 - Full support for jail parameters (persist, VNET, allow.*, limits)
 - jail(8)-style `vnet.interface` and `mount.devfs` handling: interfaces are moved
   with `SIOCSIFVNET` and devfs is mounted with `nmount(2)` (default ruleset 4),

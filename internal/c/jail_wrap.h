@@ -61,6 +61,21 @@ struct gj_result gj_mount_devfs(const char *fspath, int ruleset);
  */
 struct gj_result gj_unmount(const char *path, int force);
 
+/*
+ * gj_allow_oids walks the sysctl MIB tree under security.jail.param.allow
+ * (sysctl {0,2} "next" and {0,1} "name") and returns the full OID names of
+ * its non-node entries in *names, NUL-separated, *len bytes in total.
+ * Caller frees *names with gj_free.
+ */
+struct gj_result gj_allow_oids(char **names, size_t *len);
+
+/*
+ * gj_jail_pids returns, in *pids (*npids entries), the pids of every
+ * process whose ki_jid is jid (sysctl kern.proc.proc, zombies included).
+ * Caller frees *pids with gj_free.
+ */
+struct gj_result gj_jail_pids(int jid, int **pids, int *npids);
+
 void gj_free(void *ptr);
 
 #endif /* GJ_JAIL_WRAP_H */

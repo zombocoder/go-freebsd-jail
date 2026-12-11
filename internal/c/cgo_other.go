@@ -15,6 +15,7 @@ type Param struct {
 const (
 	FlagCreate = 0x01
 	FlagUpdate = 0x02
+	FlagDying  = 0x08
 )
 
 func JailSet(params []Param, flags int) (int, error) {
@@ -39,4 +40,12 @@ func MountDevFS(path string, ruleset int) error {
 
 func Unmount(path string, force bool) error {
 	return jailerr.ErrNotSupported
+}
+
+func AllowOIDs() ([]string, error) {
+	return nil, jailerr.ErrNotSupported
+}
+
+func JailPIDs(jid int) ([]int, error) {
+	return nil, jailerr.ErrNotSupported
 }
