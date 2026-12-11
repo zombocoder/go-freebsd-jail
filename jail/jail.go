@@ -49,6 +49,10 @@ func Remove(nameOrJID string) error {
 
 // Get retrieves information about a jail by name or JID string.
 // Returns ErrNotFound if the jail does not exist.
+//
+// Get, List, ListAll and Exists read every allow.* parameter the kernel
+// exports (Info.Allow), which costs one walk of the sysctl tree under
+// security.jail.param.allow per call.
 func Get(nameOrJID string) (*Info, error) {
 	return jailops.Get(nameOrJID)
 }
@@ -81,6 +85,11 @@ func AllowParams() ([]string, error) {
 // it; callers that only want live processes must filter. Only processes
 // directly in jid are listed, not those in child jails. A jid without a
 // jail yields an empty list. jid must be positive (0 is the host).
+//
+// The kernel only reports processes the caller may see: an unprivileged
+// caller can miss other users' processes (security.bsd.see_other_uids)
+// and, from inside a jail, processes of other jails
+// (security.bsd.see_jail_proc). A root caller on the host sees them all.
 func Processes(jid JID) ([]int, error) {
 	return jailops.Processes(int(jid))
 }

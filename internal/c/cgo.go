@@ -5,6 +5,8 @@ package c
 /*
 #cgo CFLAGS: -I${SRCDIR}
 #cgo LDFLAGS: -ljail
+#include <sys/param.h>
+#include <sys/jail.h>
 #include "jail_wrap.h"
 #include <stdlib.h>
 */
@@ -36,6 +38,14 @@ const (
 	FlagCreate = 0x01
 	FlagUpdate = 0x02
 	FlagDying  = 0x08
+)
+
+// Compile-time checks that the flags match <sys/jail.h>: a nonzero
+// difference makes one of the conversions overflow.
+const (
+	_ = uint(FlagCreate-C.JAIL_CREATE) + uint(C.JAIL_CREATE-FlagCreate)
+	_ = uint(FlagUpdate-C.JAIL_UPDATE) + uint(C.JAIL_UPDATE-FlagUpdate)
+	_ = uint(FlagDying-C.JAIL_DYING) + uint(C.JAIL_DYING-FlagDying)
 )
 
 // JailSet creates or updates a jail. Returns JID on success.
@@ -173,7 +183,7 @@ func AllowOIDs() ([]string, error) {
 	var n C.size_t
 	res := C.gj_allow_oids(&buf, &n)
 	if res.jid < 0 {
-		return nil, gjsyscall.MapErrno(syscall.Errno(res.errnum), C.GoString(&res.errmsg[0]))
+		return nil, gjsyscall.MapSysctlErrno(syscall.Errno(res.errnum), C.GoString(&res.errmsg[0]))
 	}
 	defer C.gj_free(unsafe.Pointer(buf))
 
@@ -200,7 +210,7 @@ func JailPIDs(jid int) ([]int, error) {
 	var n C.int
 	res := C.gj_jail_pids(C.int(jid), &cpids, &n)
 	if res.jid < 0 {
-		return nil, gjsyscall.MapErrno(syscall.Errno(res.errnum), C.GoString(&res.errmsg[0]))
+		return nil, gjsyscall.MapSysctlErrno(syscall.Errno(res.errnum), C.GoString(&res.errmsg[0]))
 	}
 	defer C.gj_free(unsafe.Pointer(cpids))
 

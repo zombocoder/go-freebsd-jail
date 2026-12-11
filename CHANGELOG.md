@@ -18,16 +18,33 @@ follows [Semantic Versioning](https://semver.org/).
   exports, keyed without the `allow.` prefix, e.g. `raw_sockets`,
   `mount.devfs`), `SecureLevel`, `ChildrenMax`, `EnforceStatfs`,
   `DevfsRuleset` and `Persist`. `Info.Params` keeps its previous keys.
+  `Get`, `List`, `ListAll` and `Exists` now also read every `allow.*`
+  parameter, one walk of the sysctl tree per call.
 - `jail.AllowParams` returns the sorted names of the `allow.*` parameters
   the kernel exports, read by walking the sysctl tree under
   `security.jail.param.allow` (no `sysctl(8)`).
 - `jail.Processes` returns the pids of the processes in a jail, read from
   `kern.proc.proc` with `struct kinfo_proc` from `<sys/user.h>`. Zombies are
-  included. A jid of 0 (the host) or less is rejected with
+  included. Only processes the caller may see are listed
+  (`security.bsd.see_other_uids`, `security.bsd.see_jail_proc`); root on
+  the host sees all. A jid of 0 (the host) or less is rejected with
   `ErrInvalidArgument`.
+
+### Changed
+
+- Requires go-freebsd-ifc v1.4.1 (was v1.1.0).
 
 ### Fixed
 
+- `vnet.Setup` could fail with "bridge add member: ... resource not found"
+  depending on earlier C heap use: go-freebsd-ifc before v1.2.0 left the
+  bridge ioctl request unzeroed, so stale bytes followed the bridge name.
+  Fixed by requiring go-freebsd-ifc v1.4.1.
+- `Get`, `List` and `Exists` reported an unknown parameter in `jail_get(2)`
+  (for example an `allow.mount.<fs>` whose module was unloaded) as
+  `ErrNotFound`, i.e. as a missing jail or the end of the list; it is now
+  `ErrInvalidArgument`. Errors from the sysctl walks never match
+  `ErrNotFound`.
 - `Info.State` was never `StateDying`: the `dying` parameter is exported as
   `true`/`false`, not `1`/`0`.
 

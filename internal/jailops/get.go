@@ -40,7 +40,7 @@ func List() ([]types.Info, error) {
 
 // ListAll returns active and dying jails (jail_get with JAIL_DYING).
 func ListAll() ([]types.Info, error) {
-	return list("listall", c.FlagDying)
+	return list("list_all", c.FlagDying)
 }
 
 func list(op string, flags int) ([]types.Info, error) {
@@ -103,7 +103,7 @@ func allowParams() ([]string, error) {
 func AllowParams() ([]string, error) {
 	names, err := allowParams()
 	if err != nil {
-		return nil, &jailerr.OperationError{Op: "allowparams", Err: err}
+		return nil, &jailerr.OperationError{Op: "allow_params", Err: err}
 	}
 	return names, nil
 }

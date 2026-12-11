@@ -107,6 +107,10 @@ gj_jail_get(struct gj_param *params, int nparams, int flags)
 
 	for (i = 0; i < nparams; i++) {
 		if (jailparam_init(&jp[i], params[i].name) != 0) {
+			/* An unknown parameter is not "jail not found" (nor the
+			 * end of a lastjid walk). */
+			if (errno == ENOENT)
+				errno = EINVAL;
 			result_err(&res);
 			jailparam_free(jp, i);
 			free(jp);
@@ -323,6 +327,8 @@ gj_allow_oids(char **names, size_t *len)
 		memcpy(qoid + 2, next, nextlen * sizeof(int));
 		namelen = sizeof(fmt);
 		if (sysctl(qoid, nextlen + 2, fmt, &namelen, NULL, 0) != 0) {
+			if (errno == ENOENT)
+				continue; /* vanished since "next"; walk on */
 			result_errno(&res, errno, "sysctl(0.4)");
 			free(buf);
 			return res;
@@ -334,6 +340,8 @@ gj_allow_oids(char **names, size_t *len)
 		qoid[1] = CTL_SYSCTL_NAME;
 		namelen = sizeof(name);
 		if (sysctl(qoid, nextlen + 2, name, &namelen, NULL, 0) != 0) {
+			if (errno == ENOENT)
+				continue; /* vanished since "next"; walk on */
 			result_errno(&res, errno, "sysctl(0.1)");
 			free(buf);
 			return res;
