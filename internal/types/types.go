@@ -64,7 +64,7 @@ type LimitConfig struct {
 	CPUSetsize  *int
 }
 
-// Info contains information about a running jail.
+// Info contains information about a jail.
 type Info struct {
 	JID      JID
 	Name     string
@@ -75,4 +75,20 @@ type Info struct {
 	IP6      []string
 	VNET     bool
 	Params   map[string]string
+
+	// Allow holds every allow.* parameter the running kernel exports (see
+	// AllowParams), keyed without the "allow." prefix ("raw_sockets",
+	// "mount.devfs", ...), with its value for this jail.
+	Allow map[string]bool
+
+	// SecureLevel is the jail's securelevel parameter.
+	SecureLevel int
+	// ChildrenMax is the children.max parameter.
+	ChildrenMax int
+	// EnforceStatfs is the enforce_statfs parameter.
+	EnforceStatfs int
+	// DevfsRuleset is the devfs_ruleset parameter.
+	DevfsRuleset int
+	// Persist reports whether the persist parameter is set.
+	Persist bool
 }

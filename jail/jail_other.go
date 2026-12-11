@@ -32,6 +32,21 @@ func List() ([]Info, error) {
 	return nil, ErrNotSupported
 }
 
+// ListAll returns active and dying jails. Not supported on this platform.
+func ListAll() ([]Info, error) {
+	return nil, ErrNotSupported
+}
+
+// AllowParams returns the kernel's allow.* parameters. Not supported on this platform.
+func AllowParams() ([]string, error) {
+	return nil, ErrNotSupported
+}
+
+// Processes returns the pids of a jail's processes. Not supported on this platform.
+func Processes(jid JID) ([]int, error) {
+	return nil, ErrNotSupported
+}
+
 // Exists checks whether a jail exists. Not supported on this platform.
 func Exists(nameOrJID string) (bool, error) {
 	return false, ErrNotSupported

@@ -58,6 +58,33 @@ func List() ([]Info, error) {
 	return jailops.List()
 }
 
+// ListAll returns all jails on the system, active and dying (jls -d).
+// Info.State is StateActive or StateDying. A dying jail has been removed
+// but is still held, for example by a zombie process or by sockets that
+// have not finished closing.
+func ListAll() ([]Info, error) {
+	return jailops.ListAll()
+}
+
+// AllowParams returns the sorted full names ("allow.raw_sockets",
+// "allow.mount", "allow.mount.devfs", ...) of the allow.* jail parameters
+// the running kernel exports, read from the sysctl tree under
+// security.jail.param.allow. The set depends on the kernel version and on
+// loaded modules (allow.mount.<fs> appears with its file system).
+func AllowParams() ([]string, error) {
+	return jailops.AllowParams()
+}
+
+// Processes returns the pids of the processes whose jail ID is jid, read
+// from sysctl kern.proc.proc. Zombies are included: a process killed by
+// Remove stays listed (and keeps the jail dying) until its parent reaps
+// it; callers that only want live processes must filter. Only processes
+// directly in jid are listed, not those in child jails. A jid without a
+// jail yields an empty list. jid must be positive (0 is the host).
+func Processes(jid JID) ([]int, error) {
+	return jailops.Processes(int(jid))
+}
+
 // Exists checks whether a jail exists by name or JID string.
 func Exists(nameOrJID string) (bool, error) {
 	return jailops.Exists(nameOrJID)

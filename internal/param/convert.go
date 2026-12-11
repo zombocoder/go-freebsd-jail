@@ -2,6 +2,7 @@ package param
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -147,13 +148,32 @@ func appendAllowParams(params []Param, allow types.AllowConfig) []Param {
 }
 
 // ValuesToInfo converts a map of param name->value from JailGet into an Info struct.
+// Booleans are expected as jailparam_export(3) renders them ("true"/"false").
+// Every allow.* key fills Info.Allow; Info.Params keeps only the parameters
+// listed by StandardGetParams.
 func ValuesToInfo(jid int, values map[string]string) *types.Info {
 	info := &types.Info{
-		JID:      types.JID(jid),
-		Name:     values["name"],
-		Path:     values["path"],
-		Hostname: values["host.hostname"],
-		Params:   values,
+		JID:           types.JID(jid),
+		Name:          values["name"],
+		Path:          values["path"],
+		Hostname:      values["host.hostname"],
+		Params:        make(map[string]string, len(values)),
+		Allow:         make(map[string]bool),
+		SecureLevel:   atoi(values["securelevel"]),
+		ChildrenMax:   atoi(values["children.max"]),
+		EnforceStatfs: atoi(values["enforce_statfs"]),
+		DevfsRuleset:  atoi(values["devfs_ruleset"]),
+		Persist:       isTrue(values["persist"]),
+	}
+
+	for k, v := range values {
+		if name, ok := strings.CutPrefix(k, "allow."); ok && name != "" {
+			info.Allow[name] = isTrue(v)
+			if !standardParams[k] {
+				continue
+			}
+		}
+		info.Params[k] = v
 	}
 
 	if ip4 := values["ip4.addr"]; ip4 != "" {
@@ -167,8 +187,7 @@ func ValuesToInfo(jid int, values map[string]string) *types.Info {
 		info.VNET = vnet == "new"
 	}
 
-	dying := values["dying"]
-	if dying == "1" {
+	if isTrue(values["dying"]) {
 		info.State = types.StateDying
 	} else {
 		info.State = types.StateActive
@@ -176,6 +195,66 @@ func ValuesToInfo(jid int, values map[string]string) *types.Info {
 
 	return info
 }
+
+// isTrue reports whether an exported boolean value is set. libjail exports
+// booleans as "true"/"false"; "1" is accepted as well.
+func isTrue(v string) bool {
+	return v == "true" || v == "1"
+}
+
+// atoi parses an exported integer parameter; a missing or malformed value
+// yields 0.
+func atoi(v string) int {
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+// allowOIDPrefix is the sysctl node under which the kernel exports the
+// allow.* jail parameters.
+const allowOIDPrefix = "security.jail.param.allow."
+
+// AllowParamName converts a sysctl OID name under security.jail.param.allow
+// to the jail parameter name ("security.jail.param.allow.raw_sockets" ->
+// "allow.raw_sockets"). A boolean that is also a node, like allow.mount,
+// is exported with a trailing dot ("security.jail.param.allow.mount.");
+// the dot is dropped. ok is false for names outside the allow node.
+func AllowParamName(oid string) (name string, ok bool) {
+	rest, found := strings.CutPrefix(oid, allowOIDPrefix)
+	rest = strings.TrimSuffix(rest, ".")
+	if !found || rest == "" {
+		return "", false
+	}
+	return "allow." + rest, true
+}
+
+// NormalizeAllowParams maps sysctl OID names to allow.* parameter names
+// (see AllowParamName), dropping other names, and returns them sorted and
+// without duplicates.
+func NormalizeAllowParams(oids []string) []string {
+	seen := make(map[string]bool, len(oids))
+	names := make([]string, 0, len(oids))
+	for _, oid := range oids {
+		name, ok := AllowParamName(oid)
+		if !ok || seen[name] {
+			continue
+		}
+		seen[name] = true
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+var standardParams = func() map[string]bool {
+	m := make(map[string]bool)
+	for _, n := range StandardGetParams() {
+		m[n] = true
+	}
+	return m
+}()
 
 // StandardGetParams returns the list of standard parameter names to fetch with JailGet.
 func StandardGetParams() []string {

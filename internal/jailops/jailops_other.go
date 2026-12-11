@@ -34,3 +34,15 @@ func Exists(nameOrJID string) (bool, error) {
 func Remove(nameOrJID string) error {
 	return jailerr.ErrNotSupported
 }
+
+func ListAll() ([]types.Info, error) {
+	return nil, jailerr.ErrNotSupported
+}
+
+func AllowParams() ([]string, error) {
+	return nil, jailerr.ErrNotSupported
+}
+
+func Processes(jid int) ([]int, error) {
+	return nil, jailerr.ErrNotSupported
+}
