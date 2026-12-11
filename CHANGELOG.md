@@ -6,6 +6,31 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
+### Added
+
+- `jail.ListAll` returns active and dying jails (`jail_get(2)` with
+  `JAIL_DYING`, like `jls -d`); `Info.State` is `StateActive` or
+  `StateDying`. `List`, `Get` and `Exists` still return active jails only.
+- `Info` gains typed fields, filled by `Get`, `List` and `ListAll`:
+  `Allow map[string]bool` (every `allow.*` parameter the running kernel
+  exports, keyed without the `allow.` prefix, e.g. `raw_sockets`,
+  `mount.devfs`), `SecureLevel`, `ChildrenMax`, `EnforceStatfs`,
+  `DevfsRuleset` and `Persist`. `Info.Params` keeps its previous keys.
+- `jail.AllowParams` returns the sorted names of the `allow.*` parameters
+  the kernel exports, read by walking the sysctl tree under
+  `security.jail.param.allow` (no `sysctl(8)`).
+- `jail.Processes` returns the pids of the processes in a jail, read from
+  `kern.proc.proc` with `struct kinfo_proc` from `<sys/user.h>`. Zombies are
+  included. A jid of 0 (the host) or less is rejected with
+  `ErrInvalidArgument`.
+
+### Fixed
+
+- `Info.State` was never `StateDying`: the `dying` parameter is exported as
+  `true`/`false`, not `1`/`0`.
+
 ## [1.1.0] - 2026-11-08
 
 ### Changed
@@ -60,6 +85,7 @@ follows [Semantic Versioning](https://semver.org/).
   command execution with `jexec`; VNET helpers; `jail.conf` rendering and
   parsing; typed errors; `ErrNotSupported` stubs on non-FreeBSD systems.
 
-[Unreleased]: https://github.com/zombocoder/go-freebsd-jail/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/zombocoder/go-freebsd-jail/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/zombocoder/go-freebsd-jail/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/zombocoder/go-freebsd-jail/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/zombocoder/go-freebsd-jail/releases/tag/v1.0.0

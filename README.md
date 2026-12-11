@@ -68,6 +68,25 @@ for _, j := range jails {
 }
 ```
 
+`jail.ListAll()` also returns dying jails (removed but still referenced, like
+`jls -d`); their `State` is `jail.StateDying`.
+
+### Inspect a Jail
+
+```go
+info, err := jail.Get("web")
+if err != nil {
+    log.Fatal(err)
+}
+// Typed parameters; Allow has every allow.* the kernel knows,
+// keyed without the "allow." prefix.
+fmt.Println(info.SecureLevel, info.ChildrenMax, info.EnforceStatfs,
+    info.DevfsRuleset, info.Persist, info.Allow["raw_sockets"])
+
+names, _ := jail.AllowParams()   // ["allow.adjtime", "allow.chflags", ...]
+pids, _ := jail.Processes(info.JID) // includes zombies
+```
+
 ### Execute Commands
 
 ```go
