@@ -212,3 +212,42 @@ func TestVNETSetupRollsBackOnFailure(t *testing.T) {
 		t.Errorf("Setup leaked interfaces: %d before, %d after", len(before), len(after))
 	}
 }
+
+// Regression: go-freebsd-ifc before v1.2.0 left the bridge ioctl request
+// unzeroed, so stale C heap bytes after the bridge name made AddMember fail
+// with "resource not found" depending on what earlier calls had allocated.
+// jail.List allocates and frees many small C strings; repeat Setup after it.
+func TestVNETSetupAfterHeapChurn(t *testing.T) {
+	skipIfNotRoot(t)
+
+	name := fmt.Sprintf("gotest-v12-churn-%d", os.Getpid())
+	t.Cleanup(func() { _ = jail.Remove(name) })
+	if _, err := jail.Create(jail.Config{
+		Name:    name,
+		Path:    vnetJailPath,
+		Persist: true,
+		VNET:    true,
+	}); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	for i := 0; i < 20; i++ {
+		for j := 0; j < 5; j++ {
+			if _, err := jail.List(); err != nil {
+				t.Fatalf("List: %v", err)
+			}
+		}
+		netCfg := vnet.NetworkConfig{
+			JailName:     name,
+			CreateBridge: true,
+			CreateEpair:  true,
+		}
+		err := vnet.Setup(&netCfg)
+		if err != nil {
+			t.Fatalf("iteration %d: Setup: %v", i, err)
+		}
+		if err := vnet.Teardown(&netCfg); err != nil {
+			t.Fatalf("iteration %d: Teardown: %v", i, err)
+		}
+	}
+}
